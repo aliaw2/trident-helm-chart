@@ -3,7 +3,7 @@ entries:
   trident-operator:
   - apiVersion: v2
     appVersion: 26.10.0
-    created: "2026-11-27T04:52:40.185131841Z"
+    created: "2026-11-27T08:21:12.635031693Z"
     description: A Helm chart for deploying NetApp's Trident CSI storage provisioner
       using the Trident Operator.
     digest: 02e1c6d14f2580f1bcadc93840e31c6f67377f1e6c32055ea13ab9d5d7a0fb5b
@@ -20,4 +20,23 @@ entries:
     urls:
     - https://aliaw2.github.io/trident-helm-chart/trident-operator-100.2610.0.tgz
     version: 100.2610.0
-generated: "2026-11-27T04:52:40.184169539Z"
+  - apiVersion: v2
+    appVersion: 26.02.0
+    created: "2026-11-27T08:21:12.63429244Z"
+    description: A Helm chart for deploying NetApp's Trident CSI storage provisioner
+      using the Trident Operator.
+    digest: 11356fd261125a940292f15ffba26bdcd19aff7d3a5e8ff165b85e72d772256c
+    home: https://github.com/NetApp/trident
+    icon: https://raw.githubusercontent.com/NetApp/trident/master/logo/trident.png
+    keywords:
+    - NetApp
+    - Trident
+    - operator
+    - CSI
+    kubeVersion: '>= 1.24.0-0'
+    name: trident-operator
+    type: application
+    urls:
+    - https://aliaw2.github.io/trident-helm-chart/trident-operator-100.2602.0.tgz
+    version: 100.2602.0
+generated: "2026-11-27T08:21:12.633409898Z"
