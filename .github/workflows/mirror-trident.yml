@@ -1,0 +1,62 @@
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "只 mirror 這一版，例如 26.10.0"
+        required: false
+      since:
+        description: "mirror 這一版（含）之後的所有 release，例如 25.10.0"
+        required: false
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REG: ghcr.io/${{ github.repository_owner }}
+      INPUT_VER: ${{ inputs.version }}
+      INPUT_SINCE: ${{ inputs.since }}
+    steps:
+      - name: Login to GHCR
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Mirror
+        run: |
+          set -euo pipefail
+
+          # 決定要處理的版本清單
+          if [ -n "$INPUT_VER" ]; then
+            VERSIONS="${INPUT_VER#v}"; FORCE=true
+          elif [ -n "$INPUT_SINCE" ]; then
+            SINCE="${INPUT_SINCE#v}"; FORCE=false
+            VERSIONS=$(gh release list -R NetApp/trident -L 200 \
+                         --json tagName,isPrerelease,isDraft \
+                         -q '.[] | select((.isPrerelease or .isDraft) | not) | .tagName' \
+                       | sed 's/^v//' \
+                       | while read -r v; do
+                           [ "$(printf '%s\n' "$SINCE" "$v" | sort -V | head -1)" = "$SINCE" ] && echo "$v"
+                         done | sort -V)
+          else
+            VERSIONS=$(gh release view -R NetApp/trident --json tagName -q .tagName | sed 's/^v//')
+            FORCE=false
+          fi
+          echo "Versions: $VERSIONS"
+
+          for VER in $VERSIONS; do
+            if [ "$FORCE" = false ] && \
+               docker buildx imagetools inspect "$REG/trident:$VER" >/dev/null 2>&1; then
+              echo "== $VER already mirrored, skip"; continue
+            fi
+            ASUP=$(gh api "repos/NetApp/trident/contents/helm/trident-operator/values.yaml?ref=v$VER" \
+                     -H "Accept: application/vnd.github.raw" | yq '.tridentAutosupportImageTag')
+            echo "== mirroring $VER (autosupport $ASUP)"
+            docker buildx imagetools create --tag "$REG/trident-operator:$VER"     "docker.io/netapp/trident-operator:$VER"
+            docker buildx imagetools create --tag "$REG/trident:$VER"              "docker.io/netapp/trident:$VER"
+            docker buildx imagetools create --tag "$REG/trident-autosupport:$ASUP" "docker.io/netapp/trident-autosupport:$ASUP"
+          done
